@@ -1,37 +1,38 @@
 # Operating Systems (OSY)
 
-This repository contains my C and C++ exercises from the Operating Systems course. They cover Linux system programming, communication between processes, networking, synchronization and embedded applications with FreeRTOS.
+This repository contains my C and C++ exercises from the Operating Systems course, grouped into system programming, network applications and embedded systems.
 
-## Overview of Exercises
+Each project has its own README with a short description, usage instructions and notes on unfinished parts. Original assignment screenshots (`zadani.png`) are kept locally and excluded from Git along with build output.
 
-| Exercise | Description | Folder |
-| --- | --- | --- |
-| Lab 1-1 | Head and tail selected by executable name | [Head and Tail](./Head%20and%20Tail) |
-| Lab 1-2 | String transformations with static and shared libraries | [String Libraries](./String%20Libraries) |
-| Lab 1-3 | Continuous file mirroring and permissions | [File Mirror](./File%20Mirror) |
-| Lab 1–4 | Name processing and search through child processes and pipes | [Name Search](./Name%20Search) |
-| Lab 1-5 | Concurrent even/odd calculation pipelines | [Calculation Pipelines](./Calculation%20Pipelines) |
-| Lab 2-1 | TCP file hashing and file-type detection | [TCP File Hashing](./TCP%20File%20Hashing) |
-| Lab 2-2 | Cooperative Minesweeper with client threads | [Minesweeper](./Minesweeper) |
-| Lab 2-3 | OSYLights with shared memory and turn semaphores | [OSYLights](./OSYLights) |
-| Lab 2-4 | Chat history with processes and POSIX message queues | [Chat History](./Chat%20History) |
-| Lab 2-5 | Asynchronous chat with per-client pause and resume | [Async Chat](./Async%20Chat) |
-| Lab 3-1 | FreeRTOS LED animation, RGB control and PWM | [FreeRTOS LEDs](./FreeRTOS%20LEDs) |
-| Lab 3-2 | Go/No-Go reaction game with interrupts and semaphores | [Reaction Game](./Reaction%20Game) |
+## System Programming and Processes
 
-## Main Topics
+Linux exercises covering standard streams, file operations, static and shared libraries, child processes and pipes. These projects use POSIX APIs and are built separately with GCC/G++ or the supplied Makefile.
 
-- **System programming:** standard streams, file descriptors, file metadata, permissions, static and shared libraries
-- **Processes and IPC:** child processes, pipes, shared memory, semaphores and message queues
-- **Networking and concurrency:** TCP sockets, threads, mutexes and asynchronous I/O
-- **Embedded systems:** FreeRTOS tasks, GPIO interrupts, debouncing, software PWM and LED feedback
+| Project | Description |
+| --- | --- |
+| [Head and Tail](./Head%20and%20Tail) | Print the first or last N input lines based on the executable name |
+| [String Libraries](./String%20Libraries) | Transform letter case using static helpers and interchangeable shared libraries |
+| [File Mirror](./File%20Mirror) | Follow file changes and keep a copy synchronized, optionally including permissions |
+| [Name Search](./Name%20Search) | Process names and check search conditions across child processes connected by pipes |
+| [Calculation Pipelines](./Calculation%20Pipelines) | Generate, filter, transform and sum even and odd numbers through separate pipelines |
 
-## Usage
+## Networking and Synchronization
 
-Labs 1 and 2 target Linux and use POSIX APIs. They are separate exercises, with their own executables and startup instructions in each folder. GCC/G++, Make and the libraries or command-line tools listed in the individual READMEs are needed depending on the exercise.
+Linux client-server exercises using TCP sockets, threads, shared memory, semaphores, POSIX message queues and asynchronous I/O. Build and startup details, including ports and dependencies, are listed in each project's README.
 
-Labs 3-1 and 3-2 contain application sources for the course MCU kit. They need the supplied board workspace, SDK and FreeRTOS configuration; they are not standalone desktop programs.
+| Project | Description |
+| --- | --- |
+| [TCP File Hashing](./TCP%20File%20Hashing) | A prototype for calculating file hashes and identifying file types through a TCP server |
+| [Minesweeper](./Minesweeper) | A cooperative game with a shared board and a separate thread for each client |
+| [OSYLights](./OSYLights) | A turn-based light-matrix game using shared memory and semaphores |
+| [Chat History](./Chat%20History) | Chat messaging and recent-message history using processes and two message queues |
+| [Async Chat](./Async%20Chat) | Asynchronous message reception with per-client pause and resume controls |
 
-Some exercises are unfinished or differ from the original assignment. Their READMEs describe the goal and identify the main limitations of the current code.
+## Embedded Systems and FreeRTOS
 
-Assignment descriptions are summarized in English in each lab's README. Original assignment screenshots (`zadani.png`) are kept locally and excluded from Git along with build output.
+Application sources for the course MCU kit, covering task scheduling, GPIO, software PWM, interrupts, button debouncing and semaphore synchronization. These projects require the supplied board workspace, SDK and FreeRTOS configuration.
+
+| Project | Description |
+| --- | --- |
+| [FreeRTOS LEDs](./FreeRTOS%20LEDs) | LED snake animation, RGB brightness control and a fading railway signal |
+| [Reaction Game](./Reaction%20Game) | A Go/No-Go reaction game with interrupt-based input, reaction timing and LED feedback |
