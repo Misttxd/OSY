@@ -6,18 +6,18 @@ This repository contains my C and C++ exercises from the Operating Systems cours
 
 | Exercise | Description | Folder |
 | --- | --- | --- |
-| Lab 1-1 | Head and tail selected by executable name | [Lab 1-1](./Lab%201-1) |
-| Lab 1-2 | String transformations with static and shared libraries | [Lab 1-2](./Lab%201-2) |
-| Lab 1-3 | Continuous file mirroring and permissions | [Lab 1-3](./Lab%201-3) |
-| Lab 1–4 | Name processing and search through child processes and pipes | [Lab 1–4](./Lab%201%E2%80%934) |
-| Lab 1-5 | Concurrent even/odd calculation pipelines | [Lab 1-5](./Lab%201-5) |
-| Lab 2-1 | TCP file hashing and file-type detection | [Lab 2-1](./Lab%202-1) |
-| Lab 2-2 | Cooperative Minesweeper with client threads | [Lab 2-2](./Lab%202-2) |
-| Lab 2-3 | OSYLights with shared memory and turn semaphores | [Lab 2-3](./Lab%202-3) |
-| Lab 2-4 | Chat history with processes and POSIX message queues | [Lab 2-4](./Lab%202-4) |
-| Lab 2-5 | Asynchronous chat with per-client pause and resume | [Lab 2-5](./Lab%202-5) |
-| Lab 3-1 | FreeRTOS LED animation, RGB control and PWM | [Lab 3-1](./Lab%203-1) |
-| Lab 3-2 | Go/No-Go reaction game with interrupts and semaphores | [Lab 3-2](./Lab%203-2) |
+| Lab 1-1 | Head and tail selected by executable name | [Head and Tail](./Head%20and%20Tail) |
+| Lab 1-2 | String transformations with static and shared libraries | [String Libraries](./String%20Libraries) |
+| Lab 1-3 | Continuous file mirroring and permissions | [File Mirror](./File%20Mirror) |
+| Lab 1–4 | Name processing and search through child processes and pipes | [Name Search](./Name%20Search) |
+| Lab 1-5 | Concurrent even/odd calculation pipelines | [Calculation Pipelines](./Calculation%20Pipelines) |
+| Lab 2-1 | TCP file hashing and file-type detection | [TCP File Hashing](./TCP%20File%20Hashing) |
+| Lab 2-2 | Cooperative Minesweeper with client threads | [Minesweeper](./Minesweeper) |
+| Lab 2-3 | OSYLights with shared memory and turn semaphores | [OSYLights](./OSYLights) |
+| Lab 2-4 | Chat history with processes and POSIX message queues | [Chat History](./Chat%20History) |
+| Lab 2-5 | Asynchronous chat with per-client pause and resume | [Async Chat](./Async%20Chat) |
+| Lab 3-1 | FreeRTOS LED animation, RGB control and PWM | [FreeRTOS LEDs](./FreeRTOS%20LEDs) |
+| Lab 3-2 | Go/No-Go reaction game with interrupts and semaphores | [Reaction Game](./Reaction%20Game) |
 
 ## Main Topics
 

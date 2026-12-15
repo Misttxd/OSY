@@ -34,7 +34,7 @@
 /cmake-build-*/
 
 # Executable produced by the supplied Makefile
-/Lab 1-2/strtransform
+/String Libraries/strtransform
 
 # Editor temporary files and OS metadata
 *.swp
