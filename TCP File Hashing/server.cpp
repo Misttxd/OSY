@@ -21,10 +21,10 @@ void runFile(int clientSocket, const char *pythonCommand)
 
     if (pythonPid == 0)
     {
-        // Python will read the command from the pipe.
+        // Use the pipe as stdin for file.
         dup2(pythonInputPipe[0], STDIN_FILENO);
 
-        // Python's output goes straight to the client.
+        // file's output goes straight to the client.
         dup2(clientSocket, STDOUT_FILENO);
 
         close(pythonInputPipe[0]);
@@ -71,10 +71,10 @@ void runPython(int clientSocket, const char *pythonCommand)
 
     if (pythonPid == 0)
     {
-        // Python will read the command from the pipe.
+        // Use the pipe as stdin for sha1sum.
         dup2(pythonInputPipe[0], STDIN_FILENO);
 
-        // Python's output goes straight to the client.
+        // sha1sum's output goes straight to the client.
         dup2(clientSocket, STDOUT_FILENO);
 
         close(pythonInputPipe[0]);

@@ -33,8 +33,29 @@
 /build/
 /cmake-build-*/
 
-# Executable produced by the supplied Makefile
+# Linux executables and symlinks
+/Head and Tail/lines
+/Head and Tail/head
+/Head and Tail/tail
 /String Libraries/strtransform
+/File Mirror/filemirror
+/Name Search/namecheck
+/Calculation Pipelines/gen
+/Calculation Pipelines/filter
+/Calculation Pipelines/transform
+/Calculation Pipelines/sum
+/Calculation Pipelines/calcpipeEVEN
+/Calculation Pipelines/calcpipeODD
+/Calculation Pipelines/calcpipe_compare
+/TCP File Hashing/server
+/TCP File Hashing/client
+/Minesweeper/server
+/Minesweeper/client
+/OSYLights/server2
+/OSYLights/client
+/Chat History/server
+/Chat History/client
+/Async Chat/aio_chat
 
 # Editor temporary files and OS metadata
 *.swp
@@ -43,3 +64,7 @@
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Runtime logs
+*.log
+/OSYLights/log.txt

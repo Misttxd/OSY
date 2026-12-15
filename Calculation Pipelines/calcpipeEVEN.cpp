@@ -1,6 +1,6 @@
 // Simplified study version: valid arguments, successful system calls.
-// Run: ./calcpipe 10 even square -> 220
-// Compared to 05: no checks for argc, mode, fork, pipe, dup2, execvp or waitpid.
+// Run: ./calcpipeEVEN 10 square -> even and odd sums
+// No checks for argc, mode, fork, pipe, dup2, execvp or waitpid.
 #include <unistd.h>
 #include <sys/wait.h>
 
