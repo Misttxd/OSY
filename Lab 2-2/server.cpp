@@ -16,13 +16,13 @@
 using namespace std;
 
 
-// -1 = mina, 0 az 8 = pocet sousednich min
+// -1 = mine, 0 to 8 = number of adjacent mines
 int board[SIZE][SIZE];
 
-// 0 = zakryte, 1 = odkryte
+// 0 = hidden, 1 = revealed
 int revealed[SIZE][SIZE];
 
-// Unicode symboly pro jednotlive stavy
+// Unicode symbols for the different states
 const char *symbols[] = {
     "⬜", "１", "２", "３", "４",
     "５", "６", "７", "８"
@@ -35,7 +35,7 @@ const char *symbols[] = {
 #define MINE   "💣"
 #define FLAG   "🚩"
 
-// Spocita miny v osmi sousednich polickach
+// Counts mines in the eight adjacent cells
 int count_neighbors(int row, int col) {
     int count = 0;
 
@@ -57,7 +57,7 @@ int count_neighbors(int row, int col) {
     return count;
 }
 
-// Nahodne rozmisti miny a vypocita hodnoty policek
+// Randomly places mines and calculates cell values
 void init_board(void) {
     memset(board, 0, sizeof(board));
     memset(revealed, 0, sizeof(revealed));
@@ -83,9 +83,9 @@ void init_board(void) {
     }
 }
 
-// Vypise hraci pole
-// show_all = 1 zobrazi vsechny hodnoty vcetne min
-// show_all = 0 zobrazi pouze odkryta policka
+// Prints the board
+// show_all = 1 shows all values including mines
+// show_all = 0 shows only revealed cells
 void print_board(int out, int show_all) {
     dprintf(out, "   ");
 
@@ -156,7 +156,7 @@ Client clients[MAX_CLIENTS];
 int clientCount = 0;
 
 
-// Samostatné vlákno čte serverovou konzoli a rozesílá její zprávy všem klientům.
+// A separate thread reads the server console and sends its messages to all clients.
 void *handleServerInput(void *)
 {
     char buffer[256];
@@ -164,7 +164,7 @@ void *handleServerInput(void *)
 
     while ((length = read(STDIN_FILENO, buffer, sizeof(buffer) - 1)) > 0)
     {
-        // Z načtených bajtů vytvoříme ukončený C string.
+        // Turn the bytes we read into a terminated C string.
         buffer[length] = '\0';
 
         char message[300];
@@ -180,9 +180,9 @@ void *handleServerInput(void *)
 }
 
 
-void *handleClient(void *argument) //požadovaný tvar aby fungovalo s thready
+void *handleClient(void *argument) //required format so it works with threads
 {
-    // Převedeme obecný argument vlákna zpět na číslo klientského socketu.
+    // Convert the generic thread argument back to the client socket number.
     int clientSocket = *(int *)argument;
 
 
@@ -280,7 +280,7 @@ void *handleClient(void *argument) //požadovaný tvar aby fungovalo s thready
         }
 
 
-        //dprintf(STDOUT_FILENO, "prvni: %s druhy: %d treti: %d \n", cmd1, cmd2, cmd3);
+        //dprintf(STDOUT_FILENO, "first: %s second: %d third: %d \n", cmd1, cmd2, cmd3);
 
         char boardCMD[] = "BOARD\n";
         char openCMD[] = "OPEN";
@@ -304,7 +304,7 @@ void *handleClient(void *argument) //požadovaný tvar aby fungovalo s thready
                 print_board(clientSocket, 0);
                 dprintf(clientSocket, "bumbac");
 
-                for (int i = 0; i < clientCount; i++) // když klient ukončí spojení (read vrátní 0) tak se odstraní z pole
+                for (int i = 0; i < clientCount; i++) // when the client disconnects (read returns 0) remove it from the array
                 {
                     if (clients[i].socket != clientSocket)
                     {
@@ -321,7 +321,7 @@ void *handleClient(void *argument) //požadovaný tvar aby fungovalo s thready
             {
                 revealed[cmd3][preklad] = 1;
 
-                for (int i = 0; i < clientCount; i++) // když klient ukončí spojení (read vrátní 0) tak se odstraní z pole
+                for (int i = 0; i < clientCount; i++) // when the client disconnects (read returns 0) remove it from the array
                 {
                     if (clients[i].socket != clientSocket)
                     {
@@ -338,21 +338,21 @@ void *handleClient(void *argument) //požadovaný tvar aby fungovalo s thready
 
 
 
-        for (int i = 0; i < clientCount; i++) //projde všechny uložené sockety
+        for (int i = 0; i < clientCount; i++) //goes through all stored sockets
         {
             if (clients[i].socket != clientSocket)
             {
-                write(clients[i].socket, message, messageLength); // Ostatním pošle zprávu doplněnou o nick odesílatele.
+                write(clients[i].socket, message, messageLength); // Sends the others a message with the sender's nick added.
             }
         }
-        //write(STDOUT_FILENO, message, messageLength); // výpis bajtů na server terminál
+        //write(STDOUT_FILENO, message, messageLength); // print bytes to the server terminal
     }
 
-    for (int i = 0; i < clientCount; i++) // když klient ukončí spojení (read vrátní 0) tak se odstraní z pole
+    for (int i = 0; i < clientCount; i++) // when the client disconnects (read returns 0) remove it from the array
     {
         if (clients[i].socket == clientSocket)
         {
-            // Posledního klienta přesuneme do uvolněného místa, pořadí seznamu není důležité.
+            // Move the last client into the free slot, the list order doesn't matter.
             clients[i] = clients[clientCount - 1];
             clientCount--;
             break;
@@ -363,14 +363,14 @@ void *handleClient(void *argument) //požadovaný tvar aby fungovalo s thready
     return nullptr;
 }
 
-// void *handleClient(void *argument) //požadovaný tvar aby fungovalo s thready
+// void *handleClient(void *argument) //required format so it works with threads
 // {
-//     // Převedeme obecný argument vlákna zpět na číslo klientského socketu.
+//     // Convert the generic thread argument back to the client socket number.
 //     int clientSocket = *(int *)argument;
 
 
 //     /*nickname*/
-//     const char prompt[] = "Zadej nick: ";
+//     const char prompt[] = "Enter nick: ";
 //     write(clientSocket, prompt, sizeof(prompt) - 1);
 
 //     char nickname[32];
@@ -379,7 +379,7 @@ void *handleClient(void *argument) //požadovaný tvar aby fungovalo s thready
 //         nickname,
 //         sizeof(nickname) - 1);
 
-//     // Odstraníme Enter, který klient poslal společně s nickem.
+//     // Remove Enter that the client sent along with the nick.
 //     if (nickname[nicknameLength - 1] == '\n')
 //     {
 //         nicknameLength--;
@@ -403,7 +403,7 @@ void *handleClient(void *argument) //požadovaný tvar aby fungovalo s thready
 //     /*nickname*/
 
 
-//     delete (int *)argument; // Číslo socketu je zkopírované, dynamicky vytvořený int už nepotřebujeme.
+//     delete (int *)argument; // The socket number is copied, we don't need the dynamically created int anymore.
 //     char buffer[256];
 //     int length;
 
@@ -414,21 +414,21 @@ void *handleClient(void *argument) //požadovaný tvar aby fungovalo s thready
 //         char message[300];
 //         int messageLength = snprintf(message, sizeof(message), "%s: %s", nickname, buffer);
 
-//         for (int i = 0; i < clientCount; i++) //projde všechny uložené sockety
+//         for (int i = 0; i < clientCount; i++) //goes through all stored sockets
 //         {
 //             if (clients[i].socket != clientSocket)
 //             {
-//                 write(clients[i].socket, message, messageLength); // Ostatním pošle zprávu doplněnou o nick odesílatele.
+//                 write(clients[i].socket, message, messageLength); // Sends the others a message with the sender's nick added.
 //             }
 //         }
-//         write(STDOUT_FILENO, message, messageLength); // výpis bajtů na server terminál
+//         write(STDOUT_FILENO, message, messageLength); // print bytes to the server terminal
 //     }
 
-//     for (int i = 0; i < clientCount; i++) // když klient ukončí spojení (read vrátní 0) tak se odstraní z pole
+//     for (int i = 0; i < clientCount; i++) // when the client disconnects (read returns 0) remove it from the array
 //     {
 //         if (clients[i].socket == clientSocket)
 //         {
-//             // Posledního klienta přesuneme do uvolněného místa, pořadí seznamu není důležité.
+//             // Move the last client into the free slot, the list order doesn't matter.
 //             clients[i] = clients[clientCount - 1];
 //             clientCount--;
 //             break;
@@ -460,23 +460,23 @@ int main()
 
     printf("Server posloucha na portu %d.\n", PORT);
 
-    // Toto vlákno vytvoříme jen jednou, aby čekání na klávesnici neblokovalo accept().
+    // Create this thread only once so waiting for keyboard input doesn't block accept().
     pthread_t serverInputThread;
     pthread_create(&serverInputThread, nullptr, handleServerInput, nullptr);
     pthread_detach(serverInputThread);
 
     while (true)
     {   
-        //novy suprovy zpusob zapisu (standardně to je bez prvního řádku a bez pointeru)
+        //cool new way to write this (normally without the first line and without the pointer)
         int *clientSocket = new int;
         *clientSocket = accept(serverSocket, nullptr, nullptr);
 
-        clients[clientCount].socket = *clientSocket; // nový socket klienta do pole
+        clients[clientCount].socket = *clientSocket; // new client socket into the array
         clients[clientCount].nickname[0] = '\0';
         clientCount++;
 
         
-        // ekvivalent forku více méně. Ale tady jde o thready
+        // more or less the equivalent of fork. But here it's threads
         pthread_t thread;
         pthread_create(&thread, nullptr, handleClient, clientSocket);
         pthread_detach(thread);

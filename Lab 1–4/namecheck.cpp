@@ -1,4 +1,4 @@
-//nefunkcni
+//not working
 #include <stdio.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -21,7 +21,7 @@ typedef struct {
 
 int main(void)
 {
-    // [0] = cteni (read), [1] = zapis (write). Vytvorit pred fork().
+    // [0] = read, [1] = write. Create before fork().
     int roura[2];
 
     if (pipe(roura) == -1) //error
@@ -54,7 +54,7 @@ int main(void)
 
     printf("[rodic] Spoustim potomka 1\n");
     fflush(stdout);
-    // fork: potomek dostane 0, rodic PID potomka; oba pokracuji zde.
+    // fork: child gets 0, parent gets the child PID; both continue here.
     pid_t pid = fork();
 
 
@@ -75,9 +75,9 @@ int main(void)
         return 1;
     }
 
-    if (pid == 0) //potomek
+    if (pid == 0) //child
     {
-        // Potomek 1 cte z prvni roury a zapisuje do druhe.
+        // Child 1 reads from the first pipe and writes to the second.
         close(roura[1]);
         close(roura2[0]);
         close(roura3[0]);
@@ -90,12 +90,12 @@ int main(void)
 
         int poradi = 1;
 
-        // read: > 0 data, 0 konec vstupu, -1 chyba; prazdna otevrena roura ceka.
+        // read: > 0 data, 0 end of input, -1 error; an empty open pipe waits.
         while ((pocet = read(roura[0], &znak, 1)) > 0)
         {
             if (znak == '\n')
             {
-                // LF ukoncuje radek; nulovy znak ukoncuje retezec pro %s.
+                // LF ends the line; the null character ends the string for %s.
                 radek[delka] = '\0';
 
                 printf("[potomek1] Prijal: \"%s\"\n", radek);
@@ -105,7 +105,7 @@ int main(void)
                     radek[index] = tolower((unsigned char)radek[index]);
                 }
 
-                // snprintf sklada cislo a jmeno do pole, nikoli na obrazovku.
+                // snprintf puts the number and name into the array, not on the screen.
                 char vystup[160];
                 int pocetZnaku = snprintf(vystup, sizeof(vystup), "%d. %s\n", poradi, radek);
 
@@ -124,7 +124,7 @@ int main(void)
                 }
 
                 poradi++;
-                // Dalsi radek prepisuje pole zase od zacatku.
+                // The next line overwrites the array from the start again.
                 delka = 0;
             }
             else
@@ -154,7 +154,7 @@ int main(void)
         return 0;
     }
 
-    // Sem dojde pouze rodic, prvni potomek uz skoncil svou vetev.
+    // Only the parent gets here, the first child has finished its branch.
     printf("[rodic] Spoustim potomka 2\n");
     fflush(stdout);
     pid_t pid2 = fork();
@@ -172,9 +172,9 @@ int main(void)
         return 1;
     }
 
-    if (pid2 == 0) // Potomek 2.
+    if (pid2 == 0) // Child 2.
     {
-        // Cte z druhe roury a zapisuje do treti.
+        // Reads from the second pipe and writes to the third.
         close(roura[0]);
         close(roura[1]);
         close(roura2[1]);
@@ -185,16 +185,16 @@ int main(void)
         int delka = 0;
         ssize_t pocet;
 
-        // read: > 0 data, 0 konec vstupu, -1 chyba; prazdna otevrena roura ceka.
+        // read: > 0 data, 0 end of input, -1 error; an empty open pipe waits.
         while ((pocet = read(roura2[0], &znak, 1)) > 0)
         {
             if (znak == '\n')
             {
-                // LF ukoncuje radek; nulovy znak ukoncuje retezec pro %s.
+                // LF ends the line; the null character ends the string for %s.
                 radek[delka] = '\0';
                 printf("[potomek2] Prijal: \"%s\"\n", radek);
 
-                // Najdeme mezeru za cislem; jmeno++ pak ukaze na samotne jmeno.
+                // Find the space after the number; jmeno++ then points to the name itself.
                 char *jmeno = strchr(radek, ' ');
 
                 if (jmeno == NULL)
@@ -223,7 +223,7 @@ int main(void)
                     fprintf(stderr, "Nepodarilo se odeslat cely radek\n");
                     return 1;
                 }
-                // Dalsi radek prepisuje pole zase od zacatku.
+                // The next line overwrites the array from the start again.
                 delka = 0;
             }
             else
@@ -252,7 +252,7 @@ int main(void)
         return 0;
     }
 
-    // Tretiho potomka opet vytvari pouze rodic.
+    // Only the parent creates the third child again.
     printf("[rodic] Spoustim potomka 3\n");
     fflush(stdout);
     pid_t pid3 = fork();
@@ -271,9 +271,9 @@ int main(void)
         return 1;
     }
 
-    if (pid3 == 0) // Potomek 3.
+    if (pid3 == 0) // Child 3.
     {
-        // Pouziva pouze cteci konec treti roury.
+        // Only uses the read end of the third pipe.
         close(roura[0]);
         close(roura[1]);
         close(roura2[0]);
@@ -285,16 +285,16 @@ int main(void)
         int delka = 0;
         ssize_t pocet;
 
-        // read: > 0 data, 0 konec vstupu, -1 chyba; prazdna otevrena roura ceka.
+        // read: > 0 data, 0 end of input, -1 error; an empty open pipe waits.
         while ((pocet = read(roura3[0], &znak, 1)) > 0)
         {
             if (znak == '\n')
             {
-                // LF ukoncuje radek; nulovy znak ukoncuje retezec pro %s.
+                // LF ends the line; the null character ends the string for %s.
                 radek[delka] = '\0';
                 printf("[potomek3] Prijal: \"%s\"\n", radek);
 
-                // 1 = dalsi znak zacina slovo, 0 = jsme uvnitr slova.
+                // 1 = next character starts a word, 0 = inside a word.
                 int zacatekSlova = 1;
 
                 for (int index = 0; index < delka; index++)
@@ -315,7 +315,7 @@ int main(void)
                 }
 
                 printf("[potomek3] Vystup: \"%s\"\n", radek);
-                // Dalsi radek prepisuje pole zase od zacatku.
+                // The next line overwrites the array from the start again.
                 delka = 0;
             }
             else
@@ -343,16 +343,16 @@ int main(void)
         return 0;
     }
 
-    if (pid > 0 && pid2 > 0 && pid3 > 0) // Rodic.
+    if (pid > 0 && pid2 > 0 && pid3 > 0) // Parent.
     {
-        // Rodic pouze zapisuje.
+        // The parent only writes.
         close(roura[0]);
         close(roura2[0]);
         close(roura2[1]);
         close(roura3[0]);
         close(roura3[1]);
 
-        // Soubor otevirame pouze v rodici; "r" znamena cteni.
+        // Only open the file in the parent; "r" means reading.
         FILE *soubor = fopen("jmena.txt", "r");
 
         if (soubor == NULL)
@@ -365,13 +365,13 @@ int main(void)
             return 1;
         }
 
-        // 127 znaku jmena, pripadne CR a LF, a ukoncovaci nula.
+        // 127 name characters, optional CR and LF, and a terminating zero.
         char radek[130];
         int chyba = 0;
 
         while (fgets(radek, sizeof(radek), soubor) != NULL)
         {
-            // Odstranime konec radku, aby se nepocital do delky jmena.
+            // Remove the line ending so it doesn't count towards the name length.
             int delka = (int)strcspn(radek, "\r\n");
             radek[delka] = '\0';
 
@@ -385,7 +385,7 @@ int main(void)
             printf("[rodic] Ctu ze souboru: \"%s\"\n", radek);
             fflush(stdout);
 
-            // Kazde jmeno posleme s LF, i kdyz v souboru na konci chybi.
+            // Send each name with LF, even if it's missing at the end of the file.
             radek[delka] = '\n';
             int pocetBajtu = delka + 1;
 
@@ -405,9 +405,9 @@ int main(void)
 
         fclose(soubor);
 
-        // Uz nic neposilame: potomci postupne doctou EOF a skonci.
+        // Nothing more to send: children will reach EOF one by one and exit.
         close(roura[1]);
-        // Jedno wait prevezme ukonceni jednoho potomka.
+        // One wait collects one finished child.
         wait(NULL);
         wait(NULL);
         wait(NULL);

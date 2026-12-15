@@ -1,4 +1,4 @@
-// Uloha 4: Zeleznicni semafor s PWM.
+// Exercise 4: Railway signal with PWM.
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -9,8 +9,8 @@
 #include "fsl_debug_console.h"
 #include "mcxn-kit.h"
 
-// Inicializace desky musi probehnout pred konstruktory DigitalIn/DigitalOut.
-// Prevzato z dodanych prikladu; tuto cast pri reseni uloh nemenit.
+// Board initialization must run before the DigitalIn/DigitalOut constructors.
+// Taken from the supplied examples; don't change this part when doing the exercises.
 void _mcu_initialization() __attribute__((constructor(0x100)));
 
 void _mcu_initialization()
@@ -26,7 +26,7 @@ void _mcu_initialization()
     CLOCK_EnableClock(kCLOCK_Gpio4);
 }
 
-// Zadani 4: dve cervene LED (P4_00 leva, P4_01 prava); ostatni zhasneme.
+// Task 4: two red LEDs (P4_00 left, P4_01 right); turn the others off.
 DigitalOut led_left(P4_00);
 DigitalOut led_right(P4_01);
 DigitalOut led3(P4_02);
@@ -49,7 +49,7 @@ DigitalOut kit_led2(P3_17);
 DigitalIn button_rise(P3_18);
 DigitalIn button_fall(P3_19);
 
-// Jas 0 az 10 odpovida 0 az 100 %.
+// Brightness 0 to 10 corresponds to 0 to 100 %.
 int g_brightness[2] = {0};
 
 void set_brightness(int left, int right)
@@ -60,7 +60,7 @@ void set_brightness(int left, int right)
     taskEXIT_CRITICAL();
 }
 
-// Zadani: PWM meni jas pomerem doby sviceni; casovani zajistuje FreeRTOS.
+// Task: PWM changes brightness through the duty cycle; FreeRTOS handles timing.
 void task_pwm(void *)
 {
     int phase = 0;
@@ -69,7 +69,7 @@ void task_pwm(void *)
 
     while (1)
     {
-        // Jas prevezmeme pro celou periodu, aby se PWM nemenilo uprostred.
+        // Take brightness for the whole period so PWM doesn't change halfway through.
         if (phase == 0)
         {
             taskENTER_CRITICAL();
@@ -87,7 +87,7 @@ void task_pwm(void *)
 
 void task_semafor(void *)
 {
-    // Zadani 4: pred spustenim leva LED dvakrat kratce blikne na plny jas.
+    // Task 4: before starting, the left LED flashes twice briefly at full brightness.
     for (int i = 0; i < 2; i++)
     {
         set_brightness(10, 0);
@@ -98,7 +98,7 @@ void task_semafor(void *)
 
     int left = 0;
     int direction = 1;
-    int stop_direction = 0; // 0 = bez pozadavku, 1 = rust, -1 = pokles.
+    int stop_direction = 0; // 0 = no request, 1 = rising, -1 = falling.
     int held[2] = {0};
     int steps = 0;
     bool running = true;
@@ -107,7 +107,7 @@ void task_semafor(void *)
 
     while (1)
     {
-        // Aktualni stavy jednotlivych tlacitek (true = stisk).
+        // Current button states (true = pressed).
         bool pressed[] = {button_rise.read() == 0, button_fall.read() == 0};
         for (int i = 0; i < 2; i++)
         {
@@ -117,17 +117,17 @@ void task_semafor(void *)
                 {
                     held[i]++;
                 }
-                if (held[i] == 2) // Jedna udalost po 20 ms stisku.
+                if (held[i] == 2) // One event after 20 ms of pressing.
                 {
-                    // Zadani 4: dalsi stisk kterehokoli tlacitka obnovi chod.
+                    // Task 4: another press of either button resumes operation.
                     if (!running)
                     {
                         running = true;
                         stop_direction = 0;
                         steps = 0;
                     }
-                    // Zadani 4: prvni tlacitko ceka na rust, druhe na pokles.
-                    // Ulozime pozadavek; stisk nezastavi semafor okamzite.
+                    // Task 4: first button waits for rising, second for falling.
+                    // Store the request; pressing doesn't stop the signal immediately.
                     else
                     {
                         if (i == 0)
@@ -151,31 +151,31 @@ void task_semafor(void *)
         {
             steps++;
         }
-        if (running && steps >= 5) // Zmena jasu kazdych 50 ms.
+        if (running && steps >= 5) // Brightness changes every 50 ms.
         {
             steps = 0;
             left += direction;
-            // Zadani 4: na 0 a 100 % se smer zmeny jasu obrati.
+            // Task 4: brightness direction reverses at 0 and 100 %.
             if (left == 0 || left == 10)
             {
                 direction = -direction;
             }
         }
 
-        // Zadani 4: zastavime az na 50 % ve smeru zadanem tlacitkem.
+        // Task 4: stop at 50 % in the direction selected by the button.
         if (left == 5 && direction == stop_direction)
         {
             running = false;
             stop_direction = 0;
         }
 
-        // Zadani 4: protifaze - soucet jasu je 100 %, cyklus se opakuje.
+        // Task 4: opposite phases - brightness adds up to 100 %, the cycle repeats.
         set_brightness(left, 10 - left);
         vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(10));
     }
 }
 
-// Zadani: spoustime pouze tasky teto ulohy.
+// Task: start only the tasks for this exercise.
 int main(void)
 {
     xTaskCreate(task_pwm, "pwm", configMINIMAL_STACK_SIZE + 100, nullptr, configMAX_PRIORITIES - 2,

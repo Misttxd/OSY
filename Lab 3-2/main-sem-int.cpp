@@ -9,17 +9,17 @@
 #include "gpio_interrupts.h"
 #include "game_display.h"
 
-// Puvodni inicializace desky musi predchazet konstruktorum DigitalIn/Out.
+// Original board initialization must run before DigitalIn/Out constructors.
 void _mcu_initialization() __attribute__(( constructor( 0x100 ) ));
 
 void _mcu_initialization()
 {
-    // Nastaveni pinu, hodin, periferii a seriove konzole.
+    // Set up pins, clocks, peripherals and the serial console.
     BOARD_InitBootPins();
     BOARD_InitBootClocks();
     BOARD_InitBootPeripherals();
     BOARD_InitDebugConsole();
-    // Povoleni GPIO portu pro tlacitka a LED.
+    // Enable GPIO ports for buttons and LEDs.
     CLOCK_EnableClock( kCLOCK_Gpio0 );
     CLOCK_EnableClock( kCLOCK_Gpio1 );
     CLOCK_EnableClock( kCLOCK_Gpio2 );
@@ -27,26 +27,26 @@ void _mcu_initialization()
     CLOCK_EnableClock( kCLOCK_Gpio4 );
 }
 
-// Rizeni hry
+// Game control
 namespace
 {
 void GameTask(void *)
 {
-    // Pocatecni hodnota generatoru; inicializuje se jen jednou.
+    // Random generator seed; initialized only once.
     srand(static_cast<unsigned>(xTaskGetTickCount()));
     const TickType_t reactionWindow = pdMS_TO_TICKS(1500);
-    // Hra bezi nepretrzite; cislo pokusu se postupne zvysuje.
+    // The game runs continuously; the trial number keeps increasing.
     for (unsigned number = 1;; ++number)
     {
-        // Novy pokus: nahodna strana, barva a prodleva.
+        // New trial: random side, color and delay.
         Trial trial{};
         trial.number = number;
-        trial.left = rand() % 2 == 0;  // 0 nebo 1: leva/prava
-        trial.green = rand() % 2 == 0; // 0 nebo 1: zelena/cervena
+        trial.left = rand() % 2 == 0;  // 0 or 1: left/right
+        trial.green = rand() % 2 == 0; // 0 or 1: green/red
         TickType_t pause = pdMS_TO_TICKS(1000 + rand() % 2001);
         ClearGameLeds();
         BeginButtonTrial();
-        // Priprava 200 ms, pak cekani 1000-3000 ms; stisk znamena EARLY.
+        // Preparation 200 ms, then wait 1000-3000 ms; a press means EARLY.
         ShowPreparation();
         bool early = WaitForButton(pdMS_TO_TICKS(200));
         ClearGameLeds();
@@ -58,78 +58,78 @@ void GameTask(void *)
         TickType_t start = 0;
         if (!early)
         {
-            // Atomicky oddelime cekani od stimulu, bez vypisu na konzoli.
+            // Separate waiting from the stimulus atomically, without console output.
             taskENTER_CRITICAL();
-            // Kontrola i stisku, jehoz preruseni se jeste nestihlo obslouzit.
+            // Also check for a press whose interrupt hasn't been handled yet.
             early = ButtonPending();
             if (!early)
             {
                 ShowStimulus(trial.left, trial.green);
-                start = xTaskGetTickCount(); // Zacatek mereni pri rozsviceni stimulu.
+                start = xTaskGetTickCount(); // Start measuring when the stimulus lights up.
                 trial.stimulated = true;
             }
             taskEXIT_CRITICAL();
         }
-        // Cekani na prvni stisk, nejdele 1500 ms od rozsviceni.
+        // Wait for the first press, at most 1500 ms after lighting up.
         if (!early)
         {
             TickType_t elapsed = xTaskGetTickCount() - start;
             if (elapsed < reactionWindow)
             {
-                // Odecteme uz uplynuly cas, aby se limit neprodluzoval.
+                // Subtract time already elapsed so the limit doesn't get extended.
                 WaitForButton(reactionWindow - elapsed);
             }
         }
-        // Uzavreni prijmu stisku a vyhodnoceni pokusu.
+        // Stop accepting presses and evaluate the trial.
         trial.press = EndButtonTrial();
         if (early)
         {
-            trial.result = Result::Early; // Stisk pred stimulem.
+            trial.result = Result::Early; // Press before the stimulus.
         }
         else
         {
             TickType_t elapsed = trial.press.tick - start;
-            // Pozdni stisk uz nepatri do reakcniho intervalu.
+            // A late press is outside the reaction window.
             bool hit = trial.press.button != Button::None && elapsed < reactionWindow;
             if (!hit)
             {
-                // Bez reakce: GO je chyba, NO-GO je uspech.
+                // No response: GO is a failure, NO-GO is a success.
                 trial.press = Press{};
                 trial.result = trial.green ? Result::Timeout : Result::NoGoOk;
             }
             else if (!trial.green)
             {
-                trial.result = Result::NoGoFail; // Pri cervene se nesmi mackat.
+                trial.result = Result::NoGoFail; // Don't press on red.
             }
             else if ((trial.press.button == Button::Left) != trial.left)
             {
-                trial.result = Result::Wrong; // Pri zelene stisknuta opacna strana.
+                trial.result = Result::Wrong; // Wrong side pressed on green.
             }
             else
             {
-                trial.result = Result::GoOk; // Pri zelene stisknuta spravna strana.
-                // Cas stisku z ISR minus zacatek stimulu, prevedeny na ms.
+                trial.result = Result::GoOk; // Correct side pressed on green.
+                // Press time from the ISR minus stimulus start, converted to ms.
                 trial.milliseconds = static_cast<uint32_t>(elapsed) * 1000U / configTICK_RATE_HZ;
             }
         }
-        // Zobrazeni vysledku musi skoncit pred dalsim pokusem.
+        // Showing the result must finish before the next trial.
         DisplayResult(trial);
     }
 }
 }
 
-// Vytvoreni semaforu a tasku pro tlacitka, zobrazeni a hru.
+// Create semaphores and tasks for buttons, display and game.
 void StartReactionGame()
 {
     InitGPIOInterrupts();
     InitGameDisplay();
     BaseType_t created = xTaskCreate(GameTask, "game", configMINIMAL_STACK_SIZE + 256, nullptr, 2, nullptr);
-    configASSERT(created == pdPASS); // Kontrola, ze se task podarilo vytvorit.
+    configASSERT(created == pdPASS); // Check that the task was created.
 }
 
 int main()
 {
     StartReactionGame();
-    vTaskStartScheduler(); // FreeRTOS od teto chvile planuje vytvorene tasky.
+    vTaskStartScheduler(); // FreeRTOS schedules the created tasks from now on.
     for (;;) {}
 }

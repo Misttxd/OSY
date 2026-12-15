@@ -1,6 +1,6 @@
-// Zjednodusena studijni verze: platne argumenty, uspesne systemove volani.
-// Spusteni: ./calcpipe 10 even square -> 220
-// Oproti 05: bez kontroly argc, rezimu, fork, pipe, dup2, execvp a waitpid.
+// Simplified study version: valid arguments, successful system calls.
+// Run: ./calcpipe 10 even square -> 220
+// Compared to 05: no checks for argc, mode, fork, pipe, dup2, execvp or waitpid.
 #include <unistd.h>
 #include <sys/wait.h>
 #include <stdio.h>
@@ -15,7 +15,7 @@ int main(int argc, char *argv[])
     pipe(roura2);
     pipe(roura3);
 
-    // gen: printf zapisuje pres stdout do prvni roury.
+    // gen: printf writes through stdout to the first pipe.
     pid_t pid1 = fork();
     if (pid1 == 0)
     {
@@ -30,12 +30,12 @@ int main(int argc, char *argv[])
         char program[] = "./gen";
         char *argumenty[] = {program, argv[1], nullptr};
         execvp(argumenty[0], argumenty);
-        // Uspesne execvp sem nikdy nepokracuje.
+        // A successful execvp never continues here.
         return 1;
     }
-    close(roura[1]); // Rodic: dalsi potomci uz tento konec nededi.
+    close(roura[1]); // Parent: later children won't inherit this end.
 
-    // filter: scanf z prvni roury, printf do druhe.
+    // filter: scanf from the first pipe, printf to the second.
     pid_t pid2 = fork();
     if (pid2 == 0)
     {
@@ -61,7 +61,7 @@ int main(int argc, char *argv[])
     close(roura[0]);
     close(roura2[1]);
 
-    // transform: scanf z druhe roury, printf do treti.
+    // transform: scanf from the second pipe, printf to the third.
     pid_t pid3 = fork();
     if (pid3 == 0)
     {
@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
     close(roura2[0]);
     close(roura3[1]);
 
-    // sum: scanf z treti roury, printf zustava do terminalu.
+    // sum: scanf from the third pipe, printf still goes to the terminal.
     pid_t pid4 = fork();
     if (pid4 == 0)
     {
@@ -93,9 +93,9 @@ int main(int argc, char *argv[])
         execvp(argumenty[0], argumenty);
         return 1;
     }
-    close(roura3[0]); // Rodic uz nema otevreny zadny konec rour.
+    close(roura3[0]); // The parent has no pipe ends open anymore.
 
-    // Vsechny procesy uz bezi; teprve ted na ne cekame.
+    // All processes are running now; only now do we wait for them.
     waitpid(pid1, nullptr, 0);
     waitpid(pid2, nullptr, 0);
     waitpid(pid3, nullptr, 0);

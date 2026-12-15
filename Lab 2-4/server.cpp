@@ -40,7 +40,7 @@ enum Type
 struct Message
 {
     Type type;
-    int senderSocket; //identifikator klienta
+    int senderSocket; //client identifier
     int length;
     char text[300];
     char history[history_size][300];
@@ -72,7 +72,7 @@ void handleClient(int socket, mqd_t *fronta)
         nickname,
         sizeof(nickname) - 1);
 
-    // Odstraníme Enter, který klient poslal společně s nickem.
+    // Remove Enter that the client sent along with the nick.
     if (nickname[nicknameLength - 1] == '\n')
     {
         nicknameLength--;
@@ -261,7 +261,7 @@ int main()
             int clientSocket;
             clientSocket = accept(serverSocket, nullptr, nullptr);
 
-            clients[clientCount].socket = clientSocket; // nový socket klienta do pole
+            clients[clientCount].socket = clientSocket; // new client socket into the array
             clients[clientCount].nickname[0] = '\0';
             
             clientCount++;
@@ -343,13 +343,13 @@ int main()
                 //     dprintf(zprava.senderSocket, "%s", history[i]);
                 // }
 
-                // dprintf(STDOUT_FILENO, "\nPRISLA ZPRAVA!!\n");
-                // dprintf(zprava.senderSocket, "\n--- HISTORIE CHATU ---\n");
+                // dprintf(STDOUT_FILENO, "\nMESSAGE RECEIVED!!\n");
+                // dprintf(zprava.senderSocket, "\n--- CHAT HISTORY ---\n");
                 // for (int i = 0; i < history_size; i++)
                 // {
                 //     dprintf(zprava.senderSocket, "%s", history[i]);
                 // }
-                // dprintf(zprava.senderSocket, "--- KONEC HISTORIE ---\n");
+                // dprintf(zprava.senderSocket, "--- END OF HISTORY ---\n");
                 
             }
             else if (zprava.type == MSG_HISTORY_RESPONSE)

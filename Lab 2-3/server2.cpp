@@ -42,7 +42,7 @@ struct Hra
     sem_t tahy[10];
 };
 
-// Se zamčeným seznamem najdeme další obsazené místo v kruhu.
+// With the list locked, find the next occupied slot in the circle.
 void predejTah(Hra *hra, int misto, int n)
 {
     for (int posun = 1; posun <= n; posun++)
@@ -57,8 +57,8 @@ void predejTah(Hra *hra, int misto, int n)
     }
 }
 
-// Ze soketu přečteme jeden řádek a z příliš dlouhého tahu uložíme jen začátek.
-int nactiTah(int soket, char tah[7]) // ZMĚNA
+// Read one line from the socket and only keep the start of an overly long move.
+int nactiTah(int soket, char tah[7]) // CHANGE
 {
     int delka = 0;
     char znak;
@@ -82,13 +82,13 @@ int nactiTah(int soket, char tah[7]) // ZMĚNA
 
 int main(int argc, char *argv[])
 {
-    // Po odpojení klienta musí potomek dojít k uvolnění místa i při zápisu do soketu.
+    // After a client disconnects the child must still release its slot, even when writing to the socket.
     signal(SIGPIPE, SIG_IGN);
-    // Ukončené potomky uklidí systém automaticky.
+    // The system cleans up finished children automatically.
     signal(SIGCHLD, SIG_IGN);
 
     int n = 10;
-    // Argument při spuštění určuje kapacitu stolu, výchozí hodnota je 10.
+    // The startup argument sets the table capacity, default is 10.
     if (argc > 1)
     {
         n = atoi(argv[1]);
@@ -105,13 +105,13 @@ int main(int argc, char *argv[])
 
     /* int parsed =*/sscanf(argv[2], "%dx%d", &xRozmer, &yRozmer); // FUTURE TOD
 
-    // Sdílenou paměť vytvoříme před forkem, aby všichni potomci používali stejnou hru.
+    // Create shared memory before fork so all children use the same game.
     auto hra = static_cast<Hra *>(mmap(nullptr, sizeof(Hra), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0));
 
-    // Zámek je sdílený mezi procesy a začíná s jednou volnou povolenkou.
+    // The lock is shared between processes and starts with one available permit.
     sem_init(&hra->zamekMist, 1, 1);
 
-    // Každé místo má vlastní sdílený semafor, který začíná bez povolenky k tahu.
+    // Each slot has its own shared semaphore, starting without a turn permit.
     for (int i = 0; i < n; i++)
     {
         sem_init(&hra->tahy[i], 1, 0);
@@ -163,10 +163,10 @@ int main(int argc, char *argv[])
             close(serverSocket);
             int misto = -1;
 
-            // Zamkneme seznam hráčů, aby dva procesy nemohly zabrat stejné místo.
+            // Lock the player list so two processes can't take the same slot.
             sem_wait(&hra->zamekMist);
 
-            // Jedním průchodem najdeme první volné místo a zjistíme, jestli už někdo hraje.
+            // In one pass find the first free slot and check if someone is already playing.
             bool prvniHrac = true;
             for (int i = 0; i < n; i++)
             {
@@ -184,15 +184,15 @@ int main(int argc, char *argv[])
             if (misto != -1)
             {
                 hra->hraci[misto] = getpid();
-                // Pošleme kopii pole, aby se při výpisu neměnilo pod rukama.
+                // Send a copy of the board so it doesn't change while being printed.
                 memcpy(vstupniPole, pole, sizeof(vstupniPole));
-                // První připojený hráč dostane povolenku k prvnímu tahu.
+                // The first connected player gets the first turn permit.
                 if (prvniHrac)
                 {
                     sem_post(&hra->tahy[misto]);
                 }
             }
-            // Odemkneme seznam, aby s ním mohl pracovat další proces.
+            // Unlock the list so another process can work with it.
             sem_post(&hra->zamekMist);
 
             if (misto == -1)
@@ -214,7 +214,7 @@ int main(int argc, char *argv[])
             while (true)
             {
 
-                // Při čekání na povolenku kontrolujeme i odpojení klienta.
+                // While waiting for the permit also check if the client disconnected.
                 while (!(mamTah = (sem_trywait(&hra->tahy[misto]) == 0)))
                 {
                     if (poll(&spojeni, 1, 100) > 0)
@@ -264,13 +264,13 @@ int main(int argc, char *argv[])
 
                 printf("\nPlayer PID : % d , tah: %s\n ", hra->hraci[misto], tah);
 
-                // Souřadnice ověříme dřív, než je použijeme jako indexy pole.
+                // Check coordinates before using them as array indices.
                 // if (delka != 5 || tah[1] != '-' || tah[3] != '-' ||
                 //     tah[0] < 'A' || tah[0] > 'I' || tah[2] < '1' || tah[2] > '9' ||
                 //     tah[4] < 'A' || tah[4] > 'Z' ||
                 //     pole[tah[2] - '1'][tah[0] - 'A'] != '.')
                 // {
-                //     dprintf(clientSocket, "Neplatny tah nebo obsazene policko. Zkus to znovu.\n");
+                //     dprintf(clientSocket, "Invalid move or occupied cell. Try again.\n");
                 //     sem_post(&hra->tahy[misto]);
                 //     continue;
                 // }
@@ -368,7 +368,7 @@ int main(int argc, char *argv[])
                         hra->pole[xCord][i] = '.';
                     }
                 }
-                // reverse zadaneho bodu
+                // reverse the selected point
                 if (hra->pole[xCord][yCord] == '.')
                 {
                     hra->pole[xCord][yCord] = 'S';
@@ -382,14 +382,14 @@ int main(int argc, char *argv[])
                 sem_post(&hra->zamekMist);
                 print_scrabble(clientSocket, hra->pole);
 
-                // Dalšího hráče vybereme pod zámkem, aby se mezitím nezměnila obsazenost míst.
+                // Choose the next player under the lock so slot occupancy can't change meanwhile.
                 sem_wait(&hra->zamekMist);
                 predejTah(hra, misto, n);
                 sem_post(&hra->zamekMist);
                 i++;
             }
 
-            // Po uvolnění místa předáme tah jen tehdy, pokud patřil tomuto hráči.
+            // After releasing the slot, pass the turn only if it belonged to this player.
             sem_wait(&hra->zamekMist);
             hra->hraci[misto] = 0;
             if (mamTah || sem_trywait(&hra->tahy[misto]) == 0)

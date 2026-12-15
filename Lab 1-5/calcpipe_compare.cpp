@@ -27,7 +27,7 @@ int main(int argc, char *argv[])
             char *argumenty[] = {
                 program,
                 argv[1],
-                argv[2], //to je jedno
+                argv[2], //doesn't matter
                 argv[2],
                 nullptr
             };
@@ -50,7 +50,7 @@ int main(int argc, char *argv[])
             char *argumenty[] = {
                 program,
                 argv[1],
-                staticky, //to je jedno
+                staticky, //doesn't matter
                 argv[2],
                 nullptr
             };
@@ -73,7 +73,7 @@ int main(int argc, char *argv[])
             char *argumenty[] = {
                 program,
                 argv[1],
-                staticky, //to je jedno
+                staticky, //doesn't matter
                 argv[2],
                 nullptr
             };

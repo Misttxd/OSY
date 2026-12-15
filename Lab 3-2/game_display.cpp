@@ -6,27 +6,27 @@
 
 namespace
 {
-// LED0-LED7 a RGB v poradi leva/prostredni/prava, kanaly R/G/B.
+// LED0-LED7 and RGB in left/middle/right order, channels R/G/B.
 DigitalOut red[] = {P4_00, P4_01, P4_02, P4_03, P4_12, P4_13, P4_16, P4_20};
 DigitalOut rgb[][3] = {{P0_14, P0_15, P0_22}, {P0_24, P0_25, P0_26}, {P0_28, P0_29, P0_30}};
-SemaphoreHandle_t ready, done; // ready: novy vysledek, done: indikace dokoncena.
-Trial current; // Hra ho neprepise, dokud zobrazeni nepotvrdi semafor done.
+SemaphoreHandle_t ready, done; // ready: new result, done: indication finished.
+Trial current; // The game won't overwrite it until the display signals the done semaphore.
 
-// Rozsviti prvnich count cervenych LED; nad osm sviti vsechny.
+// Lights the first count red LEDs; above eight they all light up.
 void RedCount(unsigned count)
 {
     for (unsigned i = 0; i < 8; ++i) red[i].write(i < count);
 }
 
-// Samostatny task pro konzoli a LED; mereni uz je ukoncene.
+// Separate task for the console and LEDs; measurement is already finished.
 void DisplayTask(void *)
 {
     const char *names[] = {"GO_OK", "WRONG", "NOGO_OK", "NOGO_FAIL", "EARLY", "TIMEOUT"};
     for (;;)
     {
-        xSemaphoreTake(ready, portMAX_DELAY); // Spi, dokud hra nepreda vysledek.
+        xSemaphoreTake(ready, portMAX_DELAY); // Sleeps until the game passes a result.
         ClearGameLeds();
-        // Texty do konzole; pri EARLY nebyl stimul, bez stisku se vypise pomlcka.
+        // Console text; EARLY had no stimulus, no press is shown as a dash.
         const char *side = current.stimulated ? (current.left ? "LEFT" : "RIGHT") : "-";
         const char *color = current.stimulated ? (current.green ? "GREEN" : "RED") : "";
         const char *button = current.press.button == Button::None ? "-" : (current.press.button == Button::Left ? "P3_18" : "P3_20");
@@ -39,7 +39,7 @@ void DisplayTask(void *)
 
         if (current.result == Result::GoOk)
         {
-            // Jedna LED za kazdych zapocatych 100 ms, nejvyse osm.
+            // One LED per started 100 ms, at most eight.
             unsigned count = (current.milliseconds + 99) / 100;
             RedCount(count == 0 ? 1 : count);
         }
@@ -48,21 +48,21 @@ void DisplayTask(void *)
             rgb[1][1].write(1);
         }
 
-        // Cela indikace trva 1 s; blikani 3 x (100 ms svit + 100 ms tma).
+        // The whole indication takes 1 s; flashing 3 x (100 ms on + 100 ms off).
         if (current.result == Result::GoOk)
         {
-            vTaskDelay(pdMS_TO_TICKS(1000)); // Spravny GO vysledek zustane svitit 1 s.
+            vTaskDelay(pdMS_TO_TICKS(1000)); // A correct GO result stays lit for 1 s.
         }
         else if (current.result == Result::NoGoOk)
         {
-            // Uspesne NO-GO: prostredni zelena na 300 ms.
+            // Successful NO-GO: middle green for 300 ms.
             vTaskDelay(pdMS_TO_TICKS(300));
             rgb[1][1].write(0);
-            vTaskDelay(pdMS_TO_TICKS(700)); // Doplneni indikace na celkovou 1 s.
+            vTaskDelay(pdMS_TO_TICKS(700)); // Bring the indication up to 1 s total.
         }
         else
         {
-            // Kazda chyba: trikrat bliknou vsechny cervene LED.
+            // Any error: all red LEDs flash three times.
             for (unsigned i = 0; i < 3; ++i)
             {
                 RedCount(8);
@@ -70,15 +70,15 @@ void DisplayTask(void *)
                 RedCount(0);
                 vTaskDelay(pdMS_TO_TICKS(100));
             }
-            vTaskDelay(pdMS_TO_TICKS(400)); // Po 600 ms blikani doplnime zbytek sekundy.
+            vTaskDelay(pdMS_TO_TICKS(400)); // After 600 ms of flashing fill the rest of the second.
         }
         ClearGameLeds();
-        xSemaphoreGive(done); // Hra muze zahajit dalsi pokus.
+        xSemaphoreGive(done); // The game can start the next trial.
     }
 }
 }
 
-// Zhasnuti cervenych LED i vsech tri kanalu kazde RGB.
+// Turn off the red LEDs and all three channels of each RGB.
 void ClearGameLeds()
 {
     RedCount(0);
@@ -87,7 +87,7 @@ void ClearGameLeds()
             channel.write(0);
 }
 
-// Semafory pro predani vysledku a samostatny zobrazovaci task.
+// Semaphores for passing results and a separate display task.
 void InitGameDisplay()
 {
     ready = xSemaphoreCreateBinary();
@@ -98,7 +98,7 @@ void InitGameDisplay()
     ClearGameLeds();
 }
 
-// Predani vysledku pres ready a cekani na potvrzeni done.
+// Pass the result via ready and wait for confirmation via done.
 void DisplayResult(const Trial &trial)
 {
     current = trial;
@@ -106,13 +106,13 @@ void DisplayResult(const Trial &trial)
     xSemaphoreTake(done, portMAX_DELAY);
 }
 
-// Prostredni RGB cervene oznami pripravu noveho pokusu.
+// The middle RGB shows red to announce preparation for a new trial.
 void ShowPreparation()
 {
     rgb[1][0].write(1);
 }
 
-// Vybere krajni RGB podle strany a kanal podle barvy.
+// Selects the outer RGB by side and the channel by color.
 void ShowStimulus(bool left, bool green)
 {
     rgb[left ? 0 : 2][green ? 1 : 0].write(1);

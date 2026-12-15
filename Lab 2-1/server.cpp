@@ -21,10 +21,10 @@ void runFile(int clientSocket, const char *pythonCommand)
 
     if (pythonPid == 0)
     {
-        // Python bude číst příkaz z roury.
+        // Python will read the command from the pipe.
         dup2(pythonInputPipe[0], STDIN_FILENO);
 
-        // Výsledek Pythonu půjde přímo klientovi.
+        // Python's output goes straight to the client.
         dup2(clientSocket, STDOUT_FILENO);
 
         close(pythonInputPipe[0]);
@@ -38,7 +38,7 @@ void runFile(int clientSocket, const char *pythonCommand)
         _exit(1);
     }
 
-    // Obsluha klienta pouze zapisuje do roury.
+    // The client handler only writes to the pipe.
     close(pythonInputPipe[0]);
 
     // write(pythonInputPipe[1], pythonCommand, strlen(pythonCommand)); // OG
@@ -71,10 +71,10 @@ void runPython(int clientSocket, const char *pythonCommand)
 
     if (pythonPid == 0)
     {
-        // Python bude číst příkaz z roury.
+        // Python will read the command from the pipe.
         dup2(pythonInputPipe[0], STDIN_FILENO);
 
-        // Výsledek Pythonu půjde přímo klientovi.
+        // Python's output goes straight to the client.
         dup2(clientSocket, STDOUT_FILENO);
 
         close(pythonInputPipe[0]);
@@ -88,7 +88,7 @@ void runPython(int clientSocket, const char *pythonCommand)
         _exit(1);
     }
 
-    // Obsluha klienta pouze zapisuje do roury.
+    // The client handler only writes to the pipe.
     close(pythonInputPipe[0]);
 
     // write(pythonInputPipe[1], pythonCommand, strlen(pythonCommand)); // OG
@@ -184,19 +184,19 @@ int main()
     signal(SIGCHLD, SIG_IGN);
 
 
-    // Vytvoření socketu pro komunikaci přes TCP.
+    // Create a socket for TCP communication.
     int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
 
-    // Nastavení místní adresy a portu.
+    // Set the local address and port.
     sockaddr_in serverAddress{};
     serverAddress.sin_family = AF_INET;
     serverAddress.sin_port = htons(5563);
     serverAddress.sin_addr.s_addr = htonl(INADDR_ANY);
 
-    // Přiřazení nastavené adresy socketu.
+    // Bind the configured address to the socket.
     bind(serverSocket, (sockaddr *) &serverAddress, sizeof(serverAddress));
 
-    // Povolení příchozích spojení.
+    // Allow incoming connections.
     listen(serverSocket, 5);
 
 
@@ -214,7 +214,7 @@ int main()
 
         if (childPid == 0)
         {
-            // Potomek obsluhuje pouze svého klienta.
+            // The child only handles its own client.
             close(serverSocket);
 
             printf("Klient se připojil.\n");
@@ -224,7 +224,7 @@ int main()
             return 0;
         }
 
-        // Rodič předal obsluhu klienta potomkovi.
+        // The parent handed the client over to the child.
         close(clientSocket);
     }
 

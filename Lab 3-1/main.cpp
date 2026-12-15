@@ -1,4 +1,4 @@
-// Uloha 2: Svetelny had s PWM (hlava 100 %, prostredek 50 %, ocas 10 %).
+// Exercise 2: LED snake with PWM (head 100 %, middle 50 %, tail 10 %).
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -9,8 +9,8 @@
 #include "fsl_debug_console.h"
 #include "mcxn-kit.h"
 
-// Inicializace desky musi probehnout pred konstruktory DigitalIn/DigitalOut.
-// Prevzato z dodanych prikladu; tuto cast pri reseni uloh nemenit.
+// Board initialization must run before the DigitalIn/DigitalOut constructors.
+// Taken from the supplied examples; don't change this part when doing the exercises.
 void _mcu_initialization() __attribute__((constructor(0x100)));
 
 void _mcu_initialization()
@@ -26,7 +26,7 @@ void _mcu_initialization()
     CLOCK_EnableClock(kCLOCK_Gpio4);
 }
 
-// Zadani 1: rada osmi cervenych LED.
+// Task 1: a row of eight red LEDs.
 DigitalOut led1(P4_00);
 DigitalOut led2(P4_01);
 DigitalOut led3(P4_02);
@@ -36,11 +36,11 @@ DigitalOut led6(P4_13);
 DigitalOut led7(P4_16);
 DigitalOut led8(P4_20);
 
-// Zadani 1: prvni tlacitko voli smer doprava, druhe doleva. Stisk = 0.
+// Task 1: first button selects right, second selects left. Pressed = 0.
 DigitalIn button_left(P3_18);
 DigitalIn button_right(P3_19);
 
-// Jediny task: ovladani po 10 ms, PWM po 1 ms.
+// One task: controls every 10 ms, PWM every 1 ms.
 void task_snake(void *)
 {
     int position = 0, direction = 1, phase = 0;
@@ -54,20 +54,20 @@ void task_snake(void *)
         if (phase == 0)
         {
             TickType_t now = xTaskGetTickCount();
-            // Zadani 1: po dlouhem stisku nejprve pustit obe tlacitka.
+            // Task 1: release both buttons first after a long press.
             if (wait_release)
             {
                 wait_release = !(button_left.read() && button_right.read());
             }
             else
             {
-                // Aktualni stavy jednotlivych tlacitek (true = stisk).
+                // Current button states (true = pressed).
                 bool pressed[] = {button_left.read() == 0, button_right.read() == 0};
                 for (int i = 0; i < 2; i++)
                 {
                     if (pressed[i])
                     {
-                        // Zadani 1: drzeni 1 s zastavi hada a zhasne LED.
+                        // Task 1: holding for 1 s stops the snake and turns the LEDs off.
                         held[i]++;
                         if (held[i] == 100)
                         {
@@ -79,7 +79,7 @@ void task_snake(void *)
                     }
                     else
                     {
-                        // Zadani 1: kratky stisk meni smer bez zmeny pozice.
+                        // Task 1: a short press changes direction without changing position.
                         if (held[i] >= 2)
                         {
                             if (i == 0)
@@ -92,7 +92,7 @@ void task_snake(void *)
                             }
                             if (!running)
                             {
-                                // Zadani 1: start z prislusneho kraje.
+                                // Task 1: start from the corresponding edge.
                                 if (i == 0)
                                 {
                                     position = 0;
@@ -110,7 +110,7 @@ void task_snake(void *)
                 }
             }
 
-            // Zadani 1: stala rychlost a automaticke otaceni na kraji.
+            // Task 1: constant speed and automatic reversal at the edge.
             if (running && now - last_move >= pdMS_TO_TICKS(200))
             {
                 if ((position == 0 && direction == -1) || (position == 5 && direction == 1))
@@ -125,8 +125,8 @@ void task_snake(void *)
             {
                 brightness[i] = 0;
             }
-            // Zadani 2: tri sousedni LED, hlava 100 %, stred 50 %, ocas 10 %.
-            // Zmena smeru prohodi hlavu a ocas na stejne pozici.
+            // Task 2: three adjacent LEDs, head 100 %, middle 50 %, tail 10 %.
+            // Changing direction swaps the head and tail at the same position.
             if (running)
             {
                 brightness[position + 1] = 5;
@@ -142,7 +142,7 @@ void task_snake(void *)
                 }
             }
         }
-        // Zadani 2: PWM 100 Hz, 10 fazi po 1 ms; zadne aktivni cekani.
+        // Task 2: PWM 100 Hz, 10 phases of 1 ms; no busy waiting.
         led1.write(phase < brightness[0]);
         led2.write(phase < brightness[1]);
         led3.write(phase < brightness[2]);

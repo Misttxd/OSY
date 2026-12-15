@@ -6,7 +6,7 @@
 const int PORT = 5574;
 const char * SERVER_IP = "127.0.0.1";
 
-// Toto vlákno čeká na zprávy serveru a vypisuje je do terminálu.
+// This thread waits for server messages and prints them to the terminal.
 void *readFromServer(void *argument)
 {
     int socketToServer = *(int *)argument;
@@ -36,7 +36,7 @@ int main()
     printf("Pripojeno k serveru.\n");
 
     /*
-    printf("Zadej nick: ");
+    printf("Enter nick: ");
     fflush(stdout);
 
     char nickname [32];

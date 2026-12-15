@@ -3,21 +3,21 @@
 #include "gpio_interrupts.h"
 
 enum class Result { GoOk, Wrong, NoGoOk, NoGoFail, Early, Timeout };
-// Udaje jednoho pokusu pro vyhodnoceni, konzoli a LED.
+// One trial's data for evaluation, console and LEDs.
 struct Trial
 {
     unsigned number;
-    bool left; // true = leva RGB, false = prava RGB.
-    bool green; // true = GO (zelena), false = NO-GO (cervena).
-    bool stimulated = false; // Pri EARLY zustane false.
+    bool left; // true = left RGB, false = right RGB.
+    bool green; // true = GO (green), false = NO-GO (red).
+    bool stimulated = false; // Stays false for EARLY.
     Press press;
     Result result = Result::Early;
-    uint32_t milliseconds = 0; // Reakcni cas pouze u GO_OK.
+    uint32_t milliseconds = 0; // Reaction time only for GO_OK.
 };
 
 void InitGameDisplay();
 void ClearGameLeds();
 void ShowPreparation();
 void ShowStimulus(bool left, bool green);
-// Preda vysledek zobrazovacimu tasku a pocka na dokonceni indikace.
+// Passes the result to the display task and waits for the indication to finish.
 void DisplayResult(const Trial &trial);

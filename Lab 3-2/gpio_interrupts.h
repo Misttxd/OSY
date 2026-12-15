@@ -3,17 +3,17 @@
 #include "task.h"
 
 enum class Button { None, Left, Right };
-// Prvni platny stisk a jeho cas ve FreeRTOS ticich.
+// First valid press and its time in FreeRTOS ticks.
 struct Press
 {
-    Button button = Button::None; // None znamena, ze zadny stisk neprisel.
-    TickType_t tick = 0; // Okamzik detekce stisku, nikoliv cas zpracovani taskem.
+    Button button = Button::None; // None means no press arrived.
+    TickType_t tick = 0; // Time the press was detected, not when the task processed it.
 };
 
-// Preruseni zaznamena prvni stisk; task hlida stabilni uvolneni tlacitek.
+// The interrupt records the first press; a task checks for stable button release.
 void InitGPIOInterrupts();
 void BeginButtonTrial();
 bool WaitForButton(TickType_t timeout);
 Press EndButtonTrial();
-// Volat v kriticke sekci pred stimulem; zachyti i neobslouzenou hranu.
+// Call in a critical section before the stimulus; also catches an unhandled edge.
 bool ButtonPending();
